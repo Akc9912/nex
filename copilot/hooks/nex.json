@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [{ "type": "command", "bash": "\"$HOME/nex/shared/hooks/adapt.sh\" copilot session-start", "timeoutSec": 15 }],
+    "preToolUse": [{ "type": "command", "matcher": "bash", "bash": "\"$HOME/nex/shared/hooks/adapt.sh\" copilot pre-shell", "timeoutSec": 120 }],
+    "postToolUse": [{ "type": "command", "matcher": "create|edit", "bash": "\"$HOME/nex/shared/hooks/adapt.sh\" copilot post-edit", "timeoutSec": 30 }],
+    "agentStop": [{ "type": "command", "bash": "\"$HOME/nex/shared/hooks/adapt.sh\" copilot stop", "timeoutSec": 200 }],
+    "sessionEnd": [{ "type": "command", "bash": "\"$HOME/nex/shared/hooks/adapt.sh\" copilot session-end", "timeoutSec": 20 }]
+  }
+}

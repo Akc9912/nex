@@ -1,7 +1,6 @@
 ---
 description: "Designs approaches and plans multi-step work without editing files."
 mode: primary
-model: opencode/claude-opus-5-5
 steps: 16
 color: "#7aa2f7"
 permissions:

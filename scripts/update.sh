@@ -6,7 +6,7 @@ cd "$ROOT"
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   git pull --ff-only || true
 fi
-node "$ROOT/scripts/render.mjs"
+bash "$ROOT/scripts/plans.sh" detect
 bash "$ROOT/scripts/link.sh"
 bash "$ROOT/scripts/verify.sh"
 echo "nex update: done"

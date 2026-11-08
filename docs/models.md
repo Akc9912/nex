@@ -2,6 +2,12 @@
 
 The four profiles are defined once in `shared/models.json`.
 
+Codex and Antigravity models for each profile are also set in
+`shared/models.json`. Profile models apply only to providers whose `plans`
+entry is `paid`; on a free plan, agents inherit the session model. Run
+`nex plans detect` after changing plans. See
+[providers.md](providers.md#models-and-free-plans).
+
 | Profile | Claude Code | OpenCode | Intended use |
 |---|---|---|---|
 | FAST | `haiku` | `opencode/claude-haiku-5-5` | inventory, search, docs, mechanical edits |

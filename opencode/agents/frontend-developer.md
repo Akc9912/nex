@@ -1,7 +1,6 @@
 ---
 description: "Implements UI components, responsive layouts, accessibility, and design-system consistency."
 mode: subagent
-model: opencode/claude-sonnet-5-5
 steps: 30
 color: "#f7768e"
 permissions:

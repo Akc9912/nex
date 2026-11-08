@@ -1,7 +1,6 @@
 ---
 description: "Finds files, symbols, flows, and constraints; returns a concise map without editing."
 mode: subagent
-model: opencode/claude-haiku-5-5
 steps: 12
 color: "#9ece6a"
 permissions:

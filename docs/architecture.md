@@ -1,10 +1,12 @@
 # Architecture
 
 `nex` is a **provider-agnostic configuration repository**, not a runtime.
-Claude Code and OpenCode are the supported providers today; the shared layer
-(`shared/`) is tool-agnostic, and provider-specific adapters live under
-`claude/` and `opencode/`. Adding a new provider means adding a new adapter
-directory without touching the shared layer.
+Supported providers are Claude Code, OpenCode, Codex CLI, Cursor, Antigravity,
+and GitHub Copilot (VS Code chat). The shared layer (`shared/`) is
+tool-agnostic, and provider-specific adapters live under `claude/`,
+`opencode/`, `codex/`, `cursor/`, `antigravity/`, and `copilot/`. Adding a new
+provider means adding a new adapter directory without touching the shared
+layer. [providers.md](providers.md) lists what the four newer tools get.
 
 > No harness. No orchestrator. No custom TUI. Just modular configuration.
 
@@ -48,7 +50,10 @@ directory without touching the shared layer.
   and the hook table in `~/.claude/settings.json`.
 - **OpenCode** reads `~/.config/opencode/AGENTS.md`, `agents/`, `skills/`,
   `commands/`, `opencode.jsonc`, and auto-loads `plugins/nex.ts`.
-- **Engram** is one MCP server + one SQLite store shared by both tools.
+- **Codex, Cursor, Antigravity, Copilot** read the files listed in
+  [providers.md](providers.md); their hooks call the shared scripts, through
+  `shared/hooks/adapt.sh` where the payload differs from Claude Code's.
+- **Engram** is one MCP server + one SQLite store shared by every tool.
 - **ccusage / OpenUsage** read OpenCode's local data; neither is a billing system.
 
 ---
@@ -59,10 +64,10 @@ directory without touching the shared layer.
 |---|---|---|
 | Rules | `shared/rules/*.md` | `shared/AGENTS.md`, root `AGENTS.md` |
 | Model profiles | `shared/models.json` | agent frontmatter |
-| Agents | `shared/agents/*.json`, `prompts/*.md` | `claude/agents`, `opencode/agents` |
-| Skills | `shared/skills/*/SKILL.md` | symlinked into both tools |
-| Hooks | `shared/hooks/*.sh` | Claude hook table + OpenCode plugin |
-| MCP catalog | `opencode/opencode.jsonc` | live tool config |
+| Agents | `shared/agents/*.json`, `prompts/*.md` | `claude/`, `opencode/`, `codex/`, `cursor/`, `antigravity/` agents |
+| Skills | `shared/skills/*/SKILL.md` | symlinked into each tool's skills folder |
+| Hooks | `shared/hooks/*.sh` | Claude hook table, OpenCode plugin, per-tool hook files |
+| MCP catalog | `opencode/opencode.jsonc` | live OpenCode config; rendered `cursor/`, `antigravity/`, `copilot/` files |
 | Project template | `projects/template/` | new repositories |
 | Usage | OpenCode local data | `ccusage`, `nex usage`, `openusage` |
 
@@ -123,6 +128,6 @@ then `nex render && nex link`.
 To add a new skill: create `shared/skills/<name>/SKILL.md`, then `nex link`.
 
 To add an MCP server: edit `opencode/opencode.jsonc` (and `scripts/install-mcp.sh`
-for Claude), then `opencode reload`.
+for Claude and Codex), then `nex render && nex link` and `opencode reload`.
 
 To change model profiles: edit `shared/models.json`, then `nex render && nex link`.

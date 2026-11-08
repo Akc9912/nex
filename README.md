@@ -13,8 +13,9 @@
 > A single source of truth for rules, agents, skills, hooks, MCP, memory, and
 > token observability — **agnostic to the AI provider**.
 >
-> Claude Code and OpenCode are the supported providers today; the architecture
-> allows adding more without rewriting the shared layer.
+> Supported providers: Claude Code, OpenCode, Codex CLI, Cursor, Antigravity,
+> and GitHub Copilot (VS Code chat). See [docs/providers.md](docs/providers.md)
+> for what each one gets.
 >
 > No harness. No orchestrator. No custom TUI. Just modular configuration that
 > turns supported AI CLIs into complete development environments.
@@ -49,14 +50,18 @@
 │   └── models.json      # FAST / STANDARD / ADVANCED / REVIEW profiles
 ├── claude/              # Claude Code adapters
 ├── opencode/            # OpenCode adapters (config, plugin, agents)
+├── codex/               # Codex CLI agents and hooks
+├── cursor/              # Cursor agents, MCP, and hooks
+├── antigravity/         # Antigravity agents, MCP, and hooks
+├── copilot/             # GitHub Copilot MCP and hooks
 ├── projects/template/   # starting point for new repositories
 ├── scripts/             # render, link, install, verify, usage, project tooling
 ├── bin/nex              # small CLI dispatcher
 └── docs/                # architecture, install, operations, limitations
 ```
 
-Only `shared/` is canonical. Claude-only and OpenCode-only syntax lives in
-`claude/` and `opencode/`. Generated files carry a header saying so.
+Only `shared/` is canonical. Tool-specific syntax lives in that tool's
+directory. Generated Markdown and TOML files carry a header saying so.
 
 ---
 
@@ -75,7 +80,11 @@ In a project:
 ```bash
 claude                    # Claude Code
 opencode                  # OpenCode
+codex                     # Codex CLI
 ```
+
+Cursor, Antigravity, and Copilot pick up the linked config from their chat
+panels after a restart.
 
 ---
 
@@ -96,25 +105,28 @@ One job each. Read-only agents have no edit tools in both CLIs.
 
 ---
 
-## 🧩 Skills (35)
+## 🧩 Skills (24)
 
-On-demand Agent Skills (SKILL.md standard). Loaded only when relevant — no
-context bloat.
+On-demand Agent Skills (SKILL.md standard), all written and maintained in nex.
+Loaded only when relevant — no context bloat.
 
-**Core nex:** `api-design` · `backend-design` · `frontend-design` · `nex-maintenance` · `technical-writing` · `test-design`
-
-**Superpowers:** `brainstorming` · `diagnosing-superpowers` · `dispatching-parallel-agents` · `executing-plans` · `finishing-a-development-branch` · `receiving-code-review` · `requesting-code-review` · `subagent-driven-development` · `systematic-debugging` · `test-driven-development` · `using-git-worktrees` · `using-superpowers` · `verification-before-completion` · `writing-plans` · `writing-skills`
-
-**Ponytail:** `ponytail` · `ponytail-audit` · `ponytail-debt` · `ponytail-gain` · `ponytail-help` · `ponytail-review`
-
-**BMAD:** `bmad-architecture` · `bmad-brainstorming` · `bmad-code-review` · `bmad-prd` · `bmad-product-brief` · `bmad-project-context` · `bmad-qa-generate-e2e-tests` · `bmad-retrospective`
+| Stage | Skills |
+|---|---|
+| Define | `brainstorming` · `product-spec` · `architecture` |
+| Plan and build | `planning` · `executing-plans` · `branch-workflow` · `lean` |
+| Domain | `backend-design` · `database-migrations` · `frontend-design` · `technical-writing` · `shell-scripting` |
+| Quality | `testing` · `debugging` · `code-review` · `verification` · `security-audit` · `performance` |
+| Operations | `dependency-upgrades` · `ci-release` · `linux-troubleshooting` |
+| Meta | `project-context` · `writing-skills` · `nex-maintenance` |
 
 ---
 
 ## 🎯 Model profiles
 
 Defined once in [`shared/models.json`](shared/models.json), rendered into agent
-adapters. Change there → `nex render` → `nex link`.
+adapters. Change there → `nex render` → `nex link`. Providers without a
+detected paid plan (`nex plans detect`) inherit the session model instead; see
+[providers.md](docs/providers.md#models-and-free-plans).
 
 | Profile | Claude Code | OpenCode | Use |
 |---|---|---|---|
@@ -154,7 +166,9 @@ Enable OAuth servers via `/mcps` inside the TUI.
 | Task stop | `task-verify.sh` | runs project verifier when present |
 
 Claude Code maps these in `claude/settings.json`. OpenCode registers them via
-`opencode/plugins/nex.ts`.
+`opencode/plugins/nex.ts`. Codex, Cursor, Copilot, and Antigravity call them
+from their own hook files, through `shared/hooks/adapt.sh` where the payloads
+differ.
 
 ---
 
@@ -188,6 +202,7 @@ nex verify                # full environment check
 nex update                # pull + render + link + verify
 nex render                # regenerate agents and AGENTS.md
 nex link                  # install/refresh symlinks
+nex plans detect          # detect free/paid plans and re-render agents
 nex version              # tool versions
 nex hooks test            # hook test suite (also run by CI)
 ```
@@ -210,6 +225,7 @@ tests on Linux, macOS (stock Bash 3.2), and WSL2.
 | Doc | Content |
 |---|---|
 | [architecture.md](docs/architecture.md) | Design, data flow, boundaries |
+| [providers.md](docs/providers.md) | Codex, Cursor, Antigravity, Copilot support |
 | [install.md](docs/install.md) | Installation steps and versions |
 | [tools.md](docs/tools.md) | Tool catalog |
 | [mcp.md](docs/mcp.md) | MCP servers and auth |

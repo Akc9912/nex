@@ -1,49 +1,59 @@
 ---
 name: backend-design
-description: Use when implementing or reviewing server-side code - services, repositories, controllers, DTOs, queries, or persistence. Focuses on clear responsibilities, data access efficiency, and safe boundaries.
+description: Use when implementing or reviewing server-side code (services, repositories, handlers, DTOs, queries, persistence) or designing and changing an HTTP, RPC, or other public API contract.
 ---
 
 # Backend design
 
-For HTTP/RPC contract design, use `api-design`. This skill covers what sits
-behind the contract.
+## API contracts
+
+- Prefer explicit, predictable contracts. Name consistently: plural nouns for
+  collections, verbs only for actions that are not resource changes.
+- Return structured errors with stable codes and readable messages, in the
+  shape the existing API already uses.
+- Paginate collections (cursor-based preferred). Keep payloads minimal; never
+  expose internal fields or persistence models.
+- Use idempotency keys for mutating calls that clients may retry.
+- Additive changes are safe; removals, renames, and changed semantics are
+  breaking. Deprecate first, document the migration, keep backward-compatible
+  defaults.
+- Rate-limit public endpoints. Avoid sequential IDs where they leak counts.
 
 ## Responsibilities
 
-- Controllers/handlers: parse, validate, authorize, delegate, map the response.
-  No business logic.
-- Services: business rules. Split a service when it owns unrelated concerns, not
-  preemptively.
+- Handlers: parse, validate, authorize, delegate, map the response. No business
+  logic.
+- Services: business rules. Split a service when it owns unrelated concerns,
+  not preemptively.
 - Repositories: data access only, no business decisions.
-- Use DTOs at the boundaries; do not expose persistence models directly.
-- Do not introduce interfaces, factories, or extra layers before a second real
+- DTOs at the boundaries.
+- No interfaces, factories, or extra layers before a second real
   implementation or need exists.
 
 ## Boundaries and errors
 
-- Validate all input on the server; frontend validation is a convenience only.
-- Enforce authentication and per-resource authorization on every path.
-- Keep error shapes and status codes consistent with the existing API. Do not
-  leak internal errors or stack traces to clients.
+- Validate all input on the server; client validation is a convenience.
+- Authenticate every path and authorize per resource.
+- Never leak internal errors or stack traces to clients.
 - Do not catch generic exceptions to hide failures.
 
 ## Data access
 
 - Count the queries a request makes. Look for N+1 patterns and queries inside
   loops; prefer joins, batching, or bulk operations.
-- Load only the fields and rows needed; paginate collections.
-- Use transactions when several writes must succeed or fail together; keep them
+- Load only the fields and rows needed.
+- Use a transaction when several writes must succeed or fail together; keep it
   short.
 
 ## Performance
 
-Do not optimize prematurely, but do not ship obvious problems: repeated
-queries, oversized responses, expensive synchronous work on request paths,
-unbounded memory use. When a change can significantly affect performance,
-measure before and after, and report the numbers.
+Do not ship obvious problems: repeated queries, oversized responses, expensive
+synchronous work on request paths, unbounded memory. To measure or optimize,
+use the `performance` skill. For schema changes, use `database-migrations`.
 
 ## Tests
 
 Cover behavior at the service level, validation failures, authorization
-denials, transaction rollback paths, and the regression that motivated the
-change. Use integration tests for real persistence behavior.
+denials, transaction rollback paths, contract compatibility for changed
+endpoints, and the regression that motivated the change. Use integration tests
+for real persistence behavior.

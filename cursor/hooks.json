@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [{ "command": "./hooks/nex/adapt.sh cursor session-start", "timeout": 15 }],
+    "beforeShellExecution": [{ "command": "./hooks/nex/adapt.sh cursor pre-shell", "timeout": 120 }],
+    "afterFileEdit": [{ "command": "./hooks/nex/adapt.sh cursor post-edit", "timeout": 30 }],
+    "stop": [{ "command": "./hooks/nex/adapt.sh cursor stop", "timeout": 200, "loop_limit": 1 }],
+    "sessionEnd": [{ "command": "./hooks/nex/adapt.sh cursor session-end", "timeout": 20 }]
+  }
+}

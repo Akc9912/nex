@@ -1,7 +1,6 @@
 ---
 description: "Writes and runs tests, reproduces failures, and reports evidence; edits test files only."
 mode: subagent
-model: opencode/claude-sonnet-5-5
 steps: 24
 color: "#e0af68"
 permissions:

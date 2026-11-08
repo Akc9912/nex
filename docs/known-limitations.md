@@ -14,6 +14,10 @@ installers (`system-install.sh`, `install-user-tools.sh`,
 only on Arch Linux. Native Windows is not supported (no Bash, symlinks, or
 Unix paths).
 
+- **Codex, Cursor, Antigravity, and Copilot**: only Codex has been run
+  locally. The other integrations are checked by the hook tests and JSON
+  validation only. Cursor user rules are UI-only, and there are no
+  slash-command adapters. See [providers.md](providers.md#known-gaps).
 - **Claude Code is not authenticated** in this setup. Authentication is
   interactive and must be completed by the user (`claude auth login`).
 - **System packages** are installed via `scripts/system-install.sh`, which

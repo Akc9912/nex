@@ -7,6 +7,10 @@ STAMP=$(date +%Y%m%d-%H%M%S)
 BACKUP="${XDG_STATE_HOME:-$HOME/.local/state}/nex/backups/$STAMP"
 CLAUDE="$HOME/.claude"
 OPENCODE="$HOME/.config/opencode"
+CODEX="${CODEX_HOME:-$HOME/.codex}"
+CURSOR="$HOME/.cursor"
+COPILOT="${COPILOT_HOME:-$HOME/.copilot}"
+GEMINI="$HOME/.gemini"
 changed=0
 backed_up=0
 
@@ -64,6 +68,7 @@ link_file "$ROOT/claude/settings.json" "$CLAUDE/settings.json"
 link_children "$ROOT/claude/agents" "$CLAUDE/agents"
 link_children "$ROOT/claude/commands" "$CLAUDE/commands"
 prune_generated "$CLAUDE/agents" "$ROOT/claude/agents"
+prune_generated "$CLAUDE/skills" "$ROOT/shared/skills"
 prune_generated "$CLAUDE/commands" "$ROOT/claude/commands"
 
 # OpenCode.
@@ -72,7 +77,41 @@ link_file "$ROOT/opencode/plugins/nex.ts" "$OPENCODE/plugins/nex.ts"
 link_children "$ROOT/opencode/agents" "$OPENCODE/agents"
 link_children "$ROOT/opencode/commands" "$OPENCODE/commands"
 prune_generated "$OPENCODE/agents" "$ROOT/opencode/agents"
+prune_generated "$OPENCODE/skills" "$ROOT/shared/skills"
 prune_generated "$OPENCODE/commands" "$ROOT/opencode/commands"
+
+# Codex. ~/.agents/skills is the cross-tool skills folder; Cursor and Copilot
+# read it too, alongside ~/.claude/skills.
+link_file "$ROOT/shared/AGENTS.md" "$CODEX/AGENTS.md"
+link_file "$ROOT/codex/hooks.json" "$CODEX/hooks.json"
+link_children "$ROOT/codex/agents" "$CODEX/agents"
+link_children "$ROOT/shared/skills" "$HOME/.agents/skills"
+prune_generated "$CODEX/agents" "$ROOT/codex/agents"
+prune_generated "$HOME/.agents/skills" "$ROOT/shared/skills"
+
+# Cursor. User rules live in Cursor's settings UI, not on disk. Hook commands
+# are relative to ~/.cursor, so the shared hooks are linked under it.
+link_file "$ROOT/cursor/mcp.json" "$CURSOR/mcp.json"
+link_file "$ROOT/cursor/hooks.json" "$CURSOR/hooks.json"
+link_file "$ROOT/shared/hooks" "$CURSOR/hooks/nex"
+link_children "$ROOT/cursor/agents" "$CURSOR/agents"
+prune_generated "$CURSOR/agents" "$ROOT/cursor/agents"
+
+# GitHub Copilot. Skills come from ~/.agents/skills and ~/.claude/skills.
+link_file "$ROOT/shared/AGENTS.md" "$COPILOT/copilot-instructions.md"
+link_children "$ROOT/copilot/agents" "$COPILOT/agents"
+prune_generated "$COPILOT/agents" "$ROOT/copilot/agents"
+link_file "$ROOT/copilot/mcp-config.json" "$COPILOT/mcp-config.json"
+link_file "$ROOT/copilot/hooks/nex.json" "$COPILOT/hooks/nex.json"
+
+# Antigravity.
+link_file "$ROOT/shared/AGENTS.md" "$GEMINI/AGENTS.md"
+link_file "$ROOT/antigravity/mcp_config.json" "$GEMINI/config/mcp_config.json"
+link_file "$ROOT/antigravity/hooks.json" "$GEMINI/config/hooks.json"
+link_children "$ROOT/shared/skills" "$GEMINI/config/skills"
+link_children "$ROOT/antigravity/agents" "$GEMINI/config/agents"
+prune_generated "$GEMINI/config/agents" "$ROOT/antigravity/agents"
+prune_generated "$GEMINI/config/skills" "$ROOT/shared/skills"
 
 # The CLI itself.
 link_file "$ROOT/bin/nex" "$HOME/.local/bin/nex"
@@ -112,3 +151,5 @@ printf '\nlink: %s link(s) changed, %s file(s) backed up\n' "$changed" "$backed_
 if [ "$backed_up" -gt 0 ]; then printf 'link: backups in %s\n' "$BACKUP"; fi
 printf 'link: restart the terminal (or run `exec "$SHELL"`) so ~/.local/bin is on PATH.\n'
 printf 'link: restart OpenCode so it reloads config, agents, and the plugin.\n'
+printf 'link: Codex skips new or changed hooks until you trust them with /hooks.\n'
+printf 'link: Cursor user rules are not file-based; see docs/providers.md.\n'

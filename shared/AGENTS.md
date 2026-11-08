@@ -2,8 +2,8 @@
 # Global agent rules
 
 These rules apply to every session in any supported AI provider (Claude Code,
-OpenCode, and others). Project-level instructions take precedence where they
-are more specific.
+OpenCode, Codex, Cursor, Antigravity, Copilot, and others). Project-level
+instructions take precedence where they are more specific.
 
 <!-- source: shared/rules/00-identity.md -->
 ## Working agreement

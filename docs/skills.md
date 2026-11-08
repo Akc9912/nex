@@ -7,41 +7,51 @@ global context stays small.
 
 ## Installed skills
 
-nex-owned skills:
+All skills are nex-owned. Earlier third-party collections (Superpowers,
+Ponytail, BMAD) were rewritten into these and removed; see `CHANGELOG.md`.
 
 | Skill | Use when |
 |---|---|
-| `frontend-design` | building or reviewing UI; design-system consistency, hierarchy, states, accessibility, avoiding AI-looking interfaces |
-| `backend-design` | server-side code; layer responsibilities, queries, transactions, authz |
-| `api-design` | designing or changing HTTP/RPC contracts |
-| `test-design` | adding tests, fixing a bug, improving a weak suite |
-| `technical-writing` | README, setup guide, architecture note, runbook |
+| `brainstorming` | a new feature or behavior change whose intent or approach is unclear; ideation sessions |
+| `product-spec` | writing, updating, or validating a product brief or PRD |
+| `architecture` | architecture documents, ADRs, technology choices |
+| `planning` | turning an approved design into an implementation plan |
+| `executing-plans` | implementing a plan inline or with delegated agents; parallel dispatch |
+| `branch-workflow` | isolating work on a branch or worktree; merging, PRs, cleanup |
+| `lean` | any coding task: the smallest complete change; listing `shortcut:` debt |
+| `backend-design` | server-side code and API contracts |
+| `frontend-design` | UI work; design-system consistency, states, accessibility |
+| `database-migrations` | schema changes, migrations, backfills, rollbacks |
+| `shell-scripting` | Bash/POSIX scripts that must be correct and portable |
+| `technical-writing` | README, setup guides, architecture notes, runbooks |
+| `testing` | test-first implementation, test design, e2e/API tests for existing features |
+| `debugging` | bugs, failing tests, unexpected behavior, before proposing a fix |
+| `code-review` | reviewing a diff or a whole repo, requesting a review, acting on feedback |
+| `verification` | before claiming work is done or passing |
+| `security-audit` | focused security audit with scanners and manual review |
+| `performance` | measuring, profiling, and optimizing; performance metrics |
+| `dependency-upgrades` | upgrading, adding, or auditing dependencies |
+| `ci-release` | CI workflows, containers, deploys, versioning and releases |
+| `linux-troubleshooting` | diagnosing Linux/Arch system problems |
+| `project-context` | creating or maintaining a repository's `AGENTS.md` |
+| `writing-skills` | creating, editing, or testing a skill |
 | `nex-maintenance` | changing this environment itself |
-
-Skills adapted from external collections (kept close to upstream; do not edit
-them to add nex standards, put those in nex-owned skills instead):
-
-- Superpowers: `brainstorming`, `systematic-debugging`, `test-driven-development`,
-  `writing-plans`, `executing-plans`, `requesting-code-review`,
-  `receiving-code-review`, `verification-before-completion`, and related
-  workflow skills.
-- Ponytail: `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`,
-  `ponytail-gain`, `ponytail-help`.
-- BMAD: `bmad-*` skills.
 
 `ls shared/skills` is the authoritative list.
 
 ## How they load
 
 - Claude Code discovers `~/.claude/skills/` and invokes a skill when the task
-  matches its description. Skills can also be preloaded in a subagent with the
+  matches its description. Codex, Cursor, and Copilot read `~/.agents/skills/`;
+  Antigravity reads `~/.gemini/config/skills/`. Skills can also be preloaded in a subagent with the
   `skills` frontmatter field, but that puts the full text in context, so use it
   sparingly.
 - OpenCode discovers `~/.config/opencode/skills/` and can add directories with
   the `skills` config key. `nex` uses the default directory via symlinks.
 
-The link step creates one symlink per skill in both tool directories. The source
-stays in `shared/skills/`.
+The link step creates one symlink per skill in each tool's skills directory and
+removes links to skills that no longer exist. The source stays in
+`shared/skills/`.
 
 ## Adding a skill
 
@@ -69,10 +79,12 @@ Guidelines:
 - Keep the body procedural and specific to this environment.
 - Do not duplicate global rules or a whole external manual.
 - Include commands only if they are installed and safe.
-- Re-run `nex verify` after adding a skill to confirm both symlinks exist.
+- Re-run `nex verify` after adding a skill to confirm the symlinks exist.
+- The `writing-skills` skill covers format and testing in detail.
 
 ## What not to install
 
-Do not vendor large prompt collections wholesale. They add context and overlap
-with the rules here. Pick individual skills with a clear trigger, remove nex
-skills they replace, and record the choice in `CHANGELOG.md`.
+Do not vendor third-party prompt collections. They add context, overlap with
+the rules and with each other, and depend on their own tooling. When an external
+skill has a good idea, rewrite it into the matching nex skill (or a new one with
+a clear trigger) and record the change in `CHANGELOG.md`.

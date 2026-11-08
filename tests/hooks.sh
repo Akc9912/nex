@@ -97,6 +97,78 @@ check "task-verify blocks a failing verifier" 2 "$(stop)"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/verified/scripts/verify.sh"
 check "task-verify accepts a passing verifier" 0 "$(stop)"
 
+# adapt.sh translates Codex, Cursor, Copilot, and Antigravity payloads.
+adapt() { XDG_STATE_HOME="$tmp/state" "$HOOKS/adapt.sh" "$1" "$2" 2>/dev/null; }
+# expect <label> <jq test> <tool> <event> <payload>
+expect() {
+  local out status
+  out=$(printf '%s' "$5" | adapt "$3" "$4")
+  status=$?
+  if [ "$status" = 0 ] && printf '%s' "$out" | jq -e "$2" >/dev/null 2>&1; then
+    pass=$((pass + 1)); printf 'ok   %s\n' "$1"
+  else
+    fail=$((fail + 1)); printf 'FAIL %s (exit %s)\n%s\n' "$1" "$status" "$out"
+  fi
+}
+shell_cursor() { jq -cn --arg c "$1" --arg cwd "$2" '{command:$c, cwd:$cwd}'; }
+expect "cursor guard denies rm -rf /" '.permission == "deny"' cursor pre-shell "$(shell_cursor 'rm -rf /' "$tmp")"
+expect "cursor guard allows npm test" '.permission == "allow"' cursor pre-shell "$(shell_cursor 'npm test' "$tmp")"
+expect "cursor runs pre-commit on git commit" '.permission == "deny"' cursor pre-shell "$(shell_cursor "git commit -m 'x'" "$tmp/project")"
+expect "copilot guard reads string toolArgs" '.permissionDecision == "deny"' copilot pre-shell \
+  "$(jq -cn --arg cwd "$tmp" '{toolName:"bash", toolArgs:({command:"git reset --hard"} | tojson), cwd:$cwd}')"
+expect "copilot guard passes safe commands" '. == {}' copilot pre-shell \
+  "$(jq -cn --arg cwd "$tmp" '{toolName:"bash", toolArgs:{command:"ls"}, cwd:$cwd}')"
+expect "antigravity guard denies clean -fdx" '.decision == "deny"' antigravity pre-shell \
+  "$(jq -cn --arg cwd "$tmp" '{toolCall:{name:"run_command", args:{CommandLine:"git clean -fdx", Cwd:$cwd}}}')"
+jq -cn --arg cwd "$tmp" '{tool_input:{command:"git push --force origin main"}, cwd:$cwd}' | adapt codex pre-shell >/dev/null
+check "codex guard blocks with exit 2" 2 "$?"
+printf '*** Begin Patch\n*** Update File: bad.json\n@@\n-x\n+y\n*** End Patch\n' >"$tmp/patch"
+jq -cn --rawfile p "$tmp/patch" --arg cwd "$tmp/project" '{tool_name:"apply_patch", tool_input:{command:$p}, cwd:$cwd}' | adapt codex post-edit >/dev/null
+check "codex post-edit checks files named in the patch" 2 "$?"
+expect "copilot post-edit reports failures as context" '.additionalContext | test("jq empty")' copilot post-edit \
+  "$(jq -cn --arg f "$tmp/project/bad.json" --arg cwd "$tmp/project" '{toolName:"edit", toolArgs:{path:$f}, cwd:$cwd}')"
+expect "antigravity session-start injects context" '.injectSteps[0].systemMessage.systemMessage | test("<nex-context>")' \
+  antigravity session-start "$(jq -cn --arg cwd "$tmp/project" '{workspacePaths:[$cwd]}')"
+
+printf 'v3\n' >"$tmp/verified/file.txt"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$tmp/verified/scripts/verify.sh"
+expect "copilot stop blocks a failing verifier" '.decision == "block"' copilot stop "$(jq -cn --arg cwd "$tmp/verified" '{cwd:$cwd, stop_hook_active:false}')"
+expect "copilot stop allows a repeated stop" '. == {}' copilot stop "$(jq -cn --arg cwd "$tmp/verified" '{cwd:$cwd, stop_hook_active:true}')"
+expect "cursor stop sends a follow-up" '.followup_message | test("failed")' cursor stop "$(jq -cn --arg cwd "$tmp/verified" '{workspace_roots:[$cwd], loop_count:0}')"
+expect "cursor stop allows after one follow-up" '. == {}' cursor stop "$(jq -cn --arg cwd "$tmp/verified" '{workspace_roots:[$cwd], loop_count:1}')"
+ag_stop=$(jq -cn --arg cwd "$tmp/verified" '{conversationId:"c1", workspacePaths:[$cwd]}')
+expect "antigravity stop continues once" '.decision == "continue"' antigravity stop "$ag_stop"
+expect "antigravity stop allows the next stop" '. == {}' antigravity stop "$ag_stop"
+
+jq -cn --arg cwd "$tmp/project" '{session_id:"cursor-test", reason:"completed", workspace_roots:[$cwd]}' | adapt cursor session-end >/dev/null
+if ls "$tmp/state/nex/sessions/"*cursor-test.md >/dev/null 2>&1; then pass=$((pass + 1)); printf 'ok   cursor session-end writes a handoff\n'; else fail=$((fail + 1)); printf 'FAIL cursor session-end writes a handoff\n'; fi
+printf '{}' | adapt unknown pre-shell >/dev/null
+check "adapt ignores an unknown tool" 0 "$?"
+
+# Plan detection: providers without evidence of a paid plan render agents that
+# inherit the session model. Runs on a copy so the repository is untouched.
+mkdir -p "$tmp/plans/bin" "$tmp/plans/codex"
+cp -R "$ROOT/shared" "$ROOT/scripts" "$ROOT/opencode" "$tmp/plans/"
+printf '#!/bin/sh\necho %s\n' "'{\"loggedIn\":false}'" >"$tmp/plans/bin/claude"
+chmod +x "$tmp/plans/bin/claude"
+codex_plan() {
+  local claims
+  claims=$(jq -cn --arg p "$1" '{"https://api.openai.com/auth":{chatgpt_plan_type:$p}}' | base64 | tr -d '\n=' | tr '/+' '_-')
+  jq -n --arg t "x.$claims.y" '{auth_mode:"chatgpt", OPENAI_API_KEY:null, tokens:{id_token:$t}}' >"$tmp/plans/codex/auth.json"
+  PATH="$tmp/plans/bin:$PATH" NEX_ROOT="$tmp/plans" CODEX_HOME="$tmp/plans/codex" "$tmp/plans/scripts/plans.sh" detect >/dev/null 2>&1
+}
+codex_plan free
+check "plans: free Codex plan detected" free "$(jq -r '.plans.codex' "$tmp/plans/shared/models.json")"
+check "plans: logged-out Claude is free" free "$(jq -r '.plans.claude' "$tmp/plans/shared/models.json")"
+grep -q '^model' "$tmp/plans/codex/agents/explorer.toml"
+check "plans: free Codex agents pin no model" 1 "$?"
+check "plans: free Claude agents inherit" "model: inherit" "$(grep '^model:' "$tmp/plans/claude/agents/explorer.md")"
+codex_plan plus
+check "plans: paid Codex agents keep the profile model" 'model = "gpt-6-luna"' "$(grep '^model' "$tmp/plans/codex/agents/explorer.toml")"
+jq '.planOverrides = {opencode:"paid"}' "$tmp/plans/shared/models.json" >"$tmp/plans/m.json" && mv "$tmp/plans/m.json" "$tmp/plans/shared/models.json"
+codex_plan plus
+check "plans: overrides win over detection" paid "$(jq -r '.plans.opencode' "$tmp/plans/shared/models.json")"
+
 # The nex front door resolves its root through the ~/.local/bin symlink.
 mkdir -p "$tmp/bin"
 ln -s "$ROOT/bin/nex" "$tmp/bin/nex"

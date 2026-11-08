@@ -1,25 +1,40 @@
 {
-  "$comment": "Canonical model profiles. Change here, run `nex render`, then `nex link`.",
+  "$comment": "Canonical model profiles. Change here, run `nex render`, then `nex link`. `plans` comes from `nex plans detect`; a free provider's agents inherit the session model. Put manual choices in `planOverrides`. Cursor and Copilot agents always inherit the chat model.",
   "profiles": {
     "FAST": {
       "claude": "haiku",
       "opencode": "opencode/claude-haiku-5-5",
+      "codex": "gpt-6-luna",
+      "antigravity": "flash",
       "purpose": "Cheap inventory, search, documentation, mechanical edits."
     },
     "STANDARD": {
       "claude": "sonnet",
       "opencode": "opencode/claude-sonnet-5-5",
+      "codex": "gpt-6.1-terra",
+      "antigravity": "inherit",
       "purpose": "Default implementation, tests, ordinary debugging."
     },
     "ADVANCED": {
       "claude": "opus",
       "opencode": "opencode/claude-opus-5-5",
+      "codex": "gpt-6.1-sol",
+      "antigravity": "pro",
       "purpose": "Architecture, ambiguous design, hard debugging."
     },
     "REVIEW": {
       "claude": "opus",
       "opencode": "opencode/gpt-5.5",
+      "codex": "gpt-6.1-sol",
+      "antigravity": "pro",
       "purpose": "Independent review; use a different model family from the implementer."
     }
-  }
+  },
+  "plans": {
+    "claude": "paid",
+    "opencode": "free",
+    "codex": "paid",
+    "antigravity": "free"
+  },
+  "planOverrides": {}
 }

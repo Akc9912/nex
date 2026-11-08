@@ -5,7 +5,33 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Skills consolidated from 35 to 17, all nex-owned. Third-party Superpowers,
+  Ponytail, and BMAD skills were rewritten into `lean`, `code-review`,
+  `brainstorming`, `product-spec`, `architecture`, `planning`,
+  `executing-plans`, `testing`, `debugging`, `verification`,
+  `branch-workflow`, `project-context`, and `writing-skills`; `api-design`
+  merged into `backend-design` and `test-design` into `testing`. Removed
+  without replacement: `using-superpowers`, `diagnosing-superpowers`,
+  `ponytail-gain`, `bmad-retrospective`. `nex link` now prunes links to
+  removed skills.
+
 ### Added
+- Skills for gaps the catalog did not cover: `database-migrations`,
+  `security-audit`, `performance`, `dependency-upgrades`, `ci-release`,
+  `shell-scripting`, `linux-troubleshooting`. Performance guidance moved from
+  `backend-design` into `performance`.
+- Codex CLI, Cursor, Antigravity, and GitHub Copilot (VS Code chat) support:
+  linked rules, skills, and hooks; generated agents (`codex/agents/*.toml`,
+  `cursor/agents`, `antigravity/agents`) and MCP files from the OpenCode
+  catalog; Codex MCP registration in `install-mcp.sh`; Codex and Antigravity
+  models in `shared/models.json`. See `docs/providers.md`.
+- `nex plans [detect]`: detects paid Claude Code and Codex plans; agents of
+  every other provider inherit the session model so no subagent requests a
+  model the free plan lacks. Manual choices go in `planOverrides`. Copilot now
+  gets native agents in `~/.copilot/agents` with tool allowlists.
+- `shared/hooks/adapt.sh` translates Codex, Cursor, Copilot, and Antigravity
+  hook payloads for the shared hook scripts, with tests for each tool.
 - Commits with `Co-Authored-By` trailers are blocked by `guard-destructive.sh`
   (Claude Code and OpenCode), and Claude Code's commit/PR attribution is
   disabled in `claude/settings.json`.

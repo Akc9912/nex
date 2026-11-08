@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "$HOME/nex/shared/hooks/session-start.sh", "timeout": 15 }] }
+    ],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "$HOME/nex/shared/hooks/adapt.sh codex session-end", "timeout": 3 }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "$HOME/nex/shared/hooks/adapt.sh codex pre-shell", "timeout": 120 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "apply_patch|Edit|Write", "hooks": [{ "type": "command", "command": "$HOME/nex/shared/hooks/adapt.sh codex post-edit", "timeout": 30 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "$HOME/nex/shared/hooks/task-verify.sh", "timeout": 200 }] }
+    ]
+  }
+}

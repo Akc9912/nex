@@ -16,7 +16,8 @@ Usage: nex <command> [args]
   usage [report|today|daily|session|models|history|export|quota|all|claude]
   verify                 Check tools, links, config, hooks, and generated files
   render [--check]       Regenerate AGENTS.md and agent adapters
-  link                   Install/refresh symlinks into Claude Code and OpenCode
+  link                   Install/refresh symlinks into every supported tool
+  plans [detect]         Show provider plans, or detect them and re-render
   project new <name>     Create a project from projects/template
   project init [dir]     Adopt an existing project, generate missing nex files
   hooks test             Run the hook smoke tests
@@ -36,6 +37,7 @@ case "$cmd" in
   verify|doctor) exec "$ROOT/scripts/verify.sh" "$@" ;;
   render) exec node "$ROOT/scripts/render.mjs" "$@" ;;
   link) exec "$ROOT/scripts/link.sh" "$@" ;;
+  plans) exec "$ROOT/scripts/plans.sh" "$@" ;;
   project)
     sub="${1:-new}"
     shift || true

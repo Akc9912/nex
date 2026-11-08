@@ -11,7 +11,8 @@ description: Use when changing this nex environment itself: rules, agents, model
 - Agents: `shared/agents/<id>.json` plus `shared/agents/prompts/<id>.md`.
 - Models: `shared/models.json` profiles.
 - Hooks: `shared/hooks/*.sh`.
-- Tool adapters: `claude/` and `opencode/`; generated agent files are not canonical.
+- Tool adapters: `claude/`, `opencode/`, `codex/`, `cursor/`, `antigravity/`,
+  `copilot/`; generated agent and MCP files are not canonical.
 - Skills: `shared/skills/<name>/SKILL.md`.
 
 ## Change loop
@@ -24,8 +25,10 @@ nex verify          # tools, links, config, hooks, generated files
 
 ## Rules
 
-- Keep shared content tool-agnostic. Put Claude-only syntax in `claude/` and
-  OpenCode-only syntax in `opencode/`.
+- Keep shared content tool-agnostic. Put tool-specific syntax in that tool's
+  adapter directory. See `docs/providers.md` for each tool's paths.
+- Skills are nex-owned; do not vendor third-party collections (see
+  `docs/skills.md`). Use `writing-skills` for new or changed skills.
 - Never add a fabricated package, model ID, or command. Verify with the installed
   tool (`opencode models`, `claude --help`, `pacman -Ss`).
 - OpenCode V2 uses `permissions`, `mcp.servers`, and `agents/`; do not reintroduce

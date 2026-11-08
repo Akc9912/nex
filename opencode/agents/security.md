@@ -1,7 +1,6 @@
 ---
 description: "Audits code and dependencies for security issues; runs read-only scanners and reports findings."
 mode: subagent
-model: opencode/gpt-5.5
 steps: 18
 color: "#ff9e64"
 permissions:

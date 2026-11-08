@@ -35,7 +35,7 @@ printf 'Tools\n'
 for tool in claude opencode engram codegraph ccusage openusage node npm jq sqlite3 git rg; do
   if have "$tool"; then ok "$tool: $("$tool" --version 2>/dev/null | head -1)"; else bad "$tool missing"; fi
 done
-for tool in gitleaks trivy semgrep chromium uv shellcheck gh; do
+for tool in codex gitleaks trivy semgrep chromium uv shellcheck gh; do
   if have "$tool"; then ok "$tool: $("$tool" --version 2>/dev/null | head -1)"; else warn_ "$tool missing (see docs/install.md)"; fi
 done
 case ":$PATH:" in
@@ -49,17 +49,21 @@ if node "$ROOT/scripts/render.mjs" --check >/dev/null 2>&1; then
 else
   bad "generated agents are stale (run: nex render)"
 fi
-for file in "$ROOT"/claude/agents/*.md "$ROOT"/opencode/agents/*.md; do
+for file in "$ROOT"/claude/agents/*.md "$ROOT"/opencode/agents/*.md "$ROOT"/cursor/agents/*.md "$ROOT"/antigravity/agents/*.md "$ROOT"/copilot/agents/*.md; do
   [ -e "$file" ] || { bad "no generated agents found"; break; }
   if ! head -1 "$file" | grep -q '^---$'; then bad "missing frontmatter: $file"; fi
 done
-ok "$(find "$ROOT/claude/agents" -name '*.md' | wc -l | tr -d ' ') Claude agent(s), $(find "$ROOT/opencode/agents" -name '*.md' | wc -l | tr -d ' ') OpenCode agent(s)"
+count() { find "$ROOT/$1" -name "$2" | wc -l | tr -d ' '; }
+ok "agents: $(count claude/agents '*.md') Claude, $(count opencode/agents '*.md') OpenCode, $(count codex/agents '*.toml') Codex, $(count cursor/agents '*.md') Cursor, $(count antigravity/agents '*.md') Antigravity, $(count copilot/agents '*.md') Copilot"
 
 printf '\nConfiguration syntax\n'
 if jq empty "$ROOT/claude/settings.json" >/dev/null 2>&1; then ok "claude/settings.json is valid JSON"; else bad "claude/settings.json is invalid"; fi
 if node "$ROOT/scripts/jsonc-check.mjs" "$ROOT/opencode/opencode.jsonc" >/dev/null 2>&1; then ok "opencode/opencode.jsonc is valid JSONC"; else bad "opencode/opencode.jsonc is invalid"; fi
 if grep -q '"servers"' "$ROOT/opencode/opencode.jsonc"; then ok "OpenCode uses mcp.servers (V2)"; else bad "OpenCode is missing mcp.servers"; fi
 if grep -q '"permission"' "$ROOT/opencode/opencode.jsonc"; then bad "OpenCode contains V1 'permission' key"; fi
+for file in codex/hooks.json cursor/hooks.json cursor/mcp.json copilot/hooks/nex.json copilot/mcp-config.json antigravity/hooks.json antigravity/mcp_config.json; do
+  if jq empty "$ROOT/$file" >/dev/null 2>&1; then ok "$file is valid JSON"; else bad "$file is invalid"; fi
+done
 if [ -f "$HOME/.config/opencode/opencode.json" ]; then warn_ "V1-style ~/.config/opencode/opencode.json exists (run: nex link)"; fi
 
 printf '\nSymlinks\n'
@@ -79,10 +83,23 @@ check_link "$HOME/.config/opencode/AGENTS.md" "$ROOT/shared/AGENTS.md"
 check_link "$HOME/.config/opencode/opencode.jsonc" "$ROOT/opencode/opencode.jsonc"
 check_link "$HOME/.config/opencode/plugins/nex.ts" "$ROOT/opencode/plugins/nex.ts"
 check_link "$HOME/.local/bin/nex" "$ROOT/bin/nex"
+check_link "${CODEX_HOME:-$HOME/.codex}/AGENTS.md" "$ROOT/shared/AGENTS.md"
+check_link "${CODEX_HOME:-$HOME/.codex}/hooks.json" "$ROOT/codex/hooks.json"
+check_link "$HOME/.cursor/mcp.json" "$ROOT/cursor/mcp.json"
+check_link "$HOME/.cursor/hooks.json" "$ROOT/cursor/hooks.json"
+check_link "$HOME/.cursor/hooks/nex" "$ROOT/shared/hooks"
+check_link "${COPILOT_HOME:-$HOME/.copilot}/copilot-instructions.md" "$ROOT/shared/AGENTS.md"
+check_link "${COPILOT_HOME:-$HOME/.copilot}/mcp-config.json" "$ROOT/copilot/mcp-config.json"
+check_link "${COPILOT_HOME:-$HOME/.copilot}/hooks/nex.json" "$ROOT/copilot/hooks/nex.json"
+check_link "$HOME/.gemini/AGENTS.md" "$ROOT/shared/AGENTS.md"
+check_link "$HOME/.gemini/config/mcp_config.json" "$ROOT/antigravity/mcp_config.json"
+check_link "$HOME/.gemini/config/hooks.json" "$ROOT/antigravity/hooks.json"
 for skill in "$ROOT"/shared/skills/*; do
   name=$(basename "$skill")
   [ -L "$HOME/.claude/skills/$name" ] || warn_ "Claude skill link missing: $name"
   [ -L "$HOME/.config/opencode/skills/$name" ] || warn_ "OpenCode skill link missing: $name"
+  [ -L "$HOME/.agents/skills/$name" ] || warn_ "Codex/Cursor/Copilot skill link missing: $name"
+  [ -L "$HOME/.gemini/config/skills/$name" ] || warn_ "Antigravity skill link missing: $name"
 done
 
 printf '\nHooks\n'
@@ -115,6 +132,9 @@ if have claude; then
 fi
 if have opencode; then
   if opencode debug paths >/dev/null 2>&1; then ok "opencode CLI responds"; else warn_ "opencode CLI did not respond"; fi
+fi
+if have codex; then
+  if codex mcp list >/dev/null 2>&1; then ok "codex mcp list succeeds"; else warn_ "codex mcp list failed"; fi
 fi
 if have engram; then
   if engram doctor --json 2>/dev/null | jq -e '.status == "ok"' >/dev/null 2>&1; then

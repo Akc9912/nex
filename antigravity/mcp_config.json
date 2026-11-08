@@ -1,0 +1,43 @@
+{
+  "mcpServers": {
+    "engram": {
+      "command": "/bin/sh",
+      "args": [
+        "-c",
+        "exec \"$HOME/.local/bin/engram\" mcp --tools=agent"
+      ]
+    },
+    "codegraph": {
+      "command": "/bin/sh",
+      "args": [
+        "-c",
+        "exec \"$HOME/.local/bin/codegraph\" serve --mcp"
+      ]
+    },
+    "context7": {
+      "serverUrl": "https://mcp.context7.com/mcp"
+    },
+    "playwright": {
+      "command": "playwright-mcp",
+      "args": [],
+      "disabled": true
+    },
+    "chrome-devtools": {
+      "command": "chrome-devtools-mcp",
+      "args": [],
+      "disabled": true
+    },
+    "github": {
+      "serverUrl": "https://api.githubcopilot.com/mcp/",
+      "disabled": true
+    },
+    "sentry": {
+      "serverUrl": "https://mcp.sentry.dev/mcp",
+      "disabled": true
+    },
+    "supabase": {
+      "serverUrl": "https://mcp.supabase.com/mcp",
+      "disabled": true
+    }
+  }
+}

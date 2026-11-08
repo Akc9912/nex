@@ -1,7 +1,6 @@
 ---
 description: "Reviews a diff or proposed change for correctness, regressions, and missing tests."
 mode: subagent
-model: opencode/gpt-5.5
 steps: 16
 color: "#f7768e"
 permissions:

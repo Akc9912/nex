@@ -1,7 +1,9 @@
 # Hooks
 
-The same Bash scripts run from Claude Code's native hooks and from the OpenCode
-V2 plugin. They are guardrails and evidence collectors, not a sandbox.
+The same Bash scripts run from Claude Code's native hooks, the OpenCode V2
+plugin, and the hook files for Codex, Cursor, Copilot, and Antigravity. They are
+guardrails and evidence collectors, not a sandbox. `adapt.sh` translates the
+payloads of the last four; see [providers.md](providers.md#hooks).
 
 | Script | Trigger | Behavior |
 |---|---|---|
@@ -25,7 +27,8 @@ stock `/bin/bash` 3.2 without GNU coreutils, so:
   `xargs -r`. Use `wc -c <file` for sizes.
 - `flock` may be missing; degrade gracefully when it is.
 
-The macOS CI job enforces this; locally, `tests/hooks.sh` can be run with a
+The `shell-scripting` skill carries the same rules for agents. The macOS CI job
+enforces this; locally, `tests/hooks.sh` can be run with a
 `PATH` that omits `timeout`, `sha256sum`, and `flock`.
 
 ## Claude Code mapping

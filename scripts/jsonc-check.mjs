@@ -5,7 +5,8 @@
  *
  * Usage: node scripts/jsonc-check.mjs <file>...
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 function stripComments(input) {
   let out = "";
@@ -78,15 +79,21 @@ function stripTrailingCommas(input) {
   return out;
 }
 
-let failed = false;
-for (const file of process.argv.slice(2)) {
-  try {
-    const raw = readFileSync(file, "utf8");
-    JSON.parse(stripTrailingCommas(stripComments(raw)));
-    console.log(`ok ${file}`);
-  } catch (error) {
-    failed = true;
-    console.error(`invalid ${file}: ${error.message}`);
-  }
+export function parseJsonc(text) {
+  return JSON.parse(stripTrailingCommas(stripComments(text)));
 }
-process.exit(failed ? 1 : 0);
+
+// Imported by render.mjs; only validate files when run directly.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  let failed = false;
+  for (const file of process.argv.slice(2)) {
+    try {
+      parseJsonc(readFileSync(file, "utf8"));
+      console.log(`ok ${file}`);
+    } catch (error) {
+      failed = true;
+      console.error(`invalid ${file}: ${error.message}`);
+    }
+  }
+  process.exit(failed ? 1 : 0);
+}

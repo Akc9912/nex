@@ -1,7 +1,6 @@
 ---
 description: "Updates README, docs, and comments from verified code behavior; does not change code."
 mode: subagent
-model: opencode/claude-haiku-5-5
 steps: 14
 color: "#bb9af7"
 permissions:
